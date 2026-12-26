@@ -308,6 +308,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .62); -webkit-backdrop-filter: blur
 @media (hover:hover) and (pointer:fine) and (min-width:820px){.p-go{display:inline-flex;align-items:center;gap:9px;position:absolute;left:50%;top:50%;translate:-50% -50%;box-shadow:0 8px 30px rgba(0,0,0,.45)}}
 #story .p-go svg{width:15px;height:15px;fill:#fff;stroke:none}
 .svid.on+.p-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+.p-no{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:min(26em,86%);margin:0;padding:14px 20px;border-radius:18px;background:rgba(0,0,0,.82);color:#fff;text-align:center;line-height:1.4}
 .p-bar .btn{padding:8px 16px;font-size:.9rem}
 .p-bar span{font-size:.86rem;color:var(--muted)}
 .svid iframe{width:100%;height:100%;border:0;display:block}
@@ -1336,6 +1337,7 @@ const T = {
  "Open": "Öffnen",
  "Play on itch.io": "Auf itch.io spielen",
  "Play here": "Hier spielen",
+ "This browser can't run 3D games. Open this page in Chrome, Edge or Firefox to play.": "Dieser Browser kann keine 3D-Spiele ausführen. Öffne die Seite in Chrome, Edge oder Firefox, um zu spielen.",
  "Full screen": "Vollbild",
  "Stop": "Beenden",
  "Get it on itch.io": "Auf itch.io holen",
@@ -1744,11 +1746,18 @@ function openStory(i) {
   if (gi.clip) autoVid.add(storyBody.querySelector(".svid video"), loopOf(gi.clip)).go();
   story.scrollTop = 0;
 }
+const has3d = () => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch (e) { return false; } };
 // "Play here": the game's own itch.io embed takes the place of the clip. Nothing loads before the click.
 storyBody.addEventListener("click", (e) => {
   const b = e.target.closest("button"), box = storyBody.querySelector(".svid");
   if (!b || !box) return;
   if (b.matches(".p-go")) {
+    if (!has3d()) { // without 3D graphics the game would sit at 0% forever
+      const m = document.createElement("p");
+      m.className = "p-no"; m.setAttribute("role", "status");
+      m.textContent = tr("This browser can't run 3D games. Open this page in Chrome, Edge or Firefox to play.");
+      return b.replaceWith(m);
+    }
     const g = games[storyIdx], f = document.createElement("iframe");
     f.src = `https://itch.io/embed-upload/${g.play}?color=000000`;
     f.title = g.title;
