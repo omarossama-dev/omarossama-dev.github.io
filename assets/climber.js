@@ -46,7 +46,7 @@
     ctx.translate(PX, PY); ctx.rotate(swing(t)); ctx.translate(-PX, -PY); ctx.imageSmoothingEnabled = true;
     const HIP = 102, lag = reduce ? 0 : (swing(t - .32) - swing(t)) * 46;
     ctx.drawImage(img, f * FW, 0, FW, HIP, 0, 0, FW, HIP);
-    if (small.matches) { ctx.fillStyle = "#dfe3ee"; [[2, 8, 2, 1], [2, 9, 1, 1], [1, 10, 1, 2]].forEach((r) => ctx.fillRect(...r)); } // phones: steel down to the tip, black on black looked broken off
+    ctx.fillStyle = "#dfe3ee"; [[2, 8, 2, 1], [2, 9, 1, 1], [1, 10, 1, 2]].forEach((r) => ctx.fillRect(...r)); // steel down to the tip: black on black looked broken off
     for (let y = HIP; y < FH; y += 2) ctx.drawImage(img, f * FW, y, FW, 2, -lag * (y - HIP) / (FH - HIP), y, FW, 2.2);
     base();
     // ember: a slow glow, bright while he pulls on it
