@@ -186,7 +186,9 @@
   { const c = document.createElement("canvas"); c.width = 40; c.height = 40; c.style.cssText = "bottom:0;width:80px;height:80px;z-index:6"; sign = c; const r = pen(c.getContext("2d"), 0, 0);
     r(18, 20, 4, 20, "#57506a"); r(18, 20, 1, 20, "#7d7596"); r(0, 1, 40, 20, "#7a1029"); r(1, 0, 38, 22, "#7a1029"); r(1, 1, 38, 20, "#d8273f"); r(1, 1, 38, 1, "#ff7a80"); text(c.getContext("2d"), "NOT ON", 20 - (textW("NOT ON") >> 1), 4, "#fff"); text(c.getContext("2d"), "THE LIST", 20 - (textW("THE LIST") >> 1), 12, "#fff"); seats.appendChild(c); }
   const putSign = () => { sign.style.left = 54 + signX() + "px"; }; putSign(); new ResizeObserver(putSign).observe(heap);
-  const seatFor = () => { const used = pile.map((p) => p.seat).concat(falling); const free = ORDER.find((i) => !used.includes(i)); return free == null ? pile[0].seat : free; }, falling = [];
+  // whoever gets slapped at the club door is found lying in the lower part of the heap; the top places stay free for those you see falling
+  const falling = [], TOP = []; let turn = 0, seen = false;
+  const seatFor = () => { const low = ORDER.filter((i) => !TOP.includes(i) && !falling.includes(i)); return low[turn++ % low.length]; };
   const lying = (seat) => seat > 7, lift = (o, seat) => (!lying(seat) ? 0 : Math.abs(SEATS[seat][2]) > 135 ? 28 + TALL[o] * 2 : 20);
   const sit = (o, seat, land) => {
     const old = pile.findIndex((p) => p.seat === seat); if (old >= 0) pile.splice(old, 1)[0].el.remove();
@@ -205,7 +207,7 @@
     };
     const down = () => peek.classList.remove("up");
     if (box) { box.appendChild(peek); box.querySelectorAll(".icon-btn").forEach((a, i) => { const o = i ? 8 : 9; a.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") up(a, o); }); a.addEventListener("pointerleave", down); a.addEventListener("focus", () => { if (a.matches(":focus-visible")) up(a, o); }); a.addEventListener("blur", down); }); if (window.ResizeObserver) new ResizeObserver(place).observe(box); } }
-  // when you reach the end of the page: everyone who was turned away drops from the top of the screen and stays where they land
+  // when you reach the end of the page, a few more drop from the top of the screen onto the heap, one after the other
   const drop = (o, seat) => {
     const e = document.createElement("canvas"), S = 68; e.width = e.height = 34; e.className = "club-faller"; e.style.width = e.style.height = S + "px"; e.style.transformOrigin = "50% 80%"; guest(e.getContext("2d"), 5, 13, o, -1, true);
     const [sx, up, A] = SEATS[seat], spin = (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * .4), off = (Math.random() - .5) * 90;
@@ -214,27 +216,23 @@
       const dt = Math.min(.034, (t - l) / 1000); l = t; vy = Math.min(1100, vy + 850 * dt); y += vy * dt;
       const home = seats.getBoundingClientRect(), end = home.bottom + scrollY - up - S + 14 - lift(o, seat), left = Math.max(0, end - y);
       if (left > 0) { const x = home.left + scrollX + 94 + sx - S / 2 + off * left / Math.max(1, end - y0); e.style.transform = `translate(${clamp(x, 0, document.documentElement.clientWidth - S)}px,${y}px) rotate(${A + spin * left}deg)`; return requestAnimationFrame(step); }
-      e.remove(); falling.splice(falling.indexOf(seat), 1); sit(o, seat, true);
+      e.remove(); falling.splice(falling.indexOf(seat), 1); if (seen) sit(o, seat, true);
     };
     falling.push(seat); requestAnimationFrame(step);
   };
-  const rain = () => {
-    if (SEATS.length === 8) {
-      // the middle of the page is at 44; the others lie further out, but nobody in front of the sign
-      const half = Math.min(400, heap.clientWidth / 2) - 30, S = signX(), ANG = [172, -84, 96, -170, 80, 186, -98], add = (p) => { ORDER.push(SEATS.length); SEATS.push(p); };
-      add([Math.min(115, S - 36), 0, 96]); add([-90, 30, 168]); add([-24, 62, -76]); add([46, 60, 174]); if (S > 170) add([88, 28, -12]);
-      [[-1, 112, half - 44], [1, S + 58, half + 44]].forEach(([s, min, max], j) => { if (max < min - 8) return; const n = Math.max(1, Math.round((max - min) / 42) + 1); for (let i = 0; i < n; i++) add([s * (n > 1 ? min + (max - min) * i / (n - 1) : max), 0, ANG[(i * 2 + j * 3) % 7]]); });
-    }
-    const used = pile.map((p) => p.seat).concat(falling), free = ORDER.filter((i) => !used.includes(i)), gap = Math.min(190, 3200 / free.length); let o = Math.floor(Math.random() * 10);
-    // bottom row first, the upper ones once there is something to land on
-    free.sort((a, b) => SEATS[a][1] - SEATS[b][1] || Math.random() - .5).forEach((seat, i) => { o = (o + 3) % 10; const who = o; if (reduce) sit(who, seat); else { falling.push(seat); setTimeout(() => { falling.splice(falling.indexOf(seat), 1); drop(who, seat); }, 250 + i * gap + Math.random() * 80); } });
-  };
-  // every time you come back to the end of the page, the ground is empty again and they fall anew
-  let armed = true;
-  new IntersectionObserver((es) => {
+  { // the middle of the page is at 44; the others lie further out, but nobody in front of the sign
+    const half = Math.min(400, heap.clientWidth / 2) - 30, S = signX(), ANG = [172, -84, 96, -170, 80, 186, -98], add = (p) => { ORDER.push(SEATS.length); SEATS.push(p); };
+    add([Math.min(115, S - 36), 0, 96]); add([-90, 30, 168]); add([-24, 62, -76]); add([46, 60, 174]); if (S > 170) add([88, 28, -12]);
+    [[-1, 112, half - 44], [1, S + 58, half + 44]].forEach(([s, min, max], j) => { if (max < min - 8) return; const n = Math.max(1, Math.round((max - min) / 42) + 1); for (let i = 0; i < n; i++) add([s * (n > 1 ? min + (max - min) * i / (n - 1) : max), 0, ANG[(i * 2 + j * 3) % 7]]); });
+    TOP.push(...ORDER.filter((i) => SEATS[i][1] && SEATS[i][0] && SEATS[i][0] !== -90)); // all upper places but the two that rest well on the bottom row
+  }
+  let who = Math.floor(Math.random() * 10), timers = []; const someone = () => (who = (who + 3) % 10);
+  ORDER.forEach((seat) => { if (reduce || !TOP.includes(seat)) sit(someone(), seat); }); // already there when you arrive
+  const rain = () => [...TOP].sort((a, b) => SEATS[a][1] - SEATS[b][1] || Math.random() - .5).forEach((seat, i) => timers.push(setTimeout(() => drop(someone(), seat), 350 + i * 480 + Math.random() * 160)));
+  if (!reduce) new IntersectionObserver((es) => {
     const e = es[es.length - 1];
-    if (!e.isIntersecting) { if (!armed && !falling.length && !reduce) { pile.splice(0).forEach((p) => p.el.remove()); armed = true; } }
-    else if (armed && e.intersectionRatio >= .5) { armed = false; rain(); }
+    if (!e.isIntersecting) { seen = false; timers.forEach(clearTimeout); timers = []; for (let i = pile.length - 1; i >= 0; i--) if (TOP.includes(pile[i].seat)) pile.splice(i, 1)[0].el.remove(); } // next time others fall
+    else if (!seen && e.intersectionRatio >= .5) { seen = true; rain(); }
   }, { threshold: [0, .5] }).observe(heap);
   const launch = (g) => {
     if (reduce) return;
