@@ -303,6 +303,16 @@ dialog::backdrop { background: rgba(0, 0, 0, .62); -webkit-backdrop-filter: blur
 #story h2{font-size:clamp(1.9rem,4.5vw,3rem);letter-spacing:-.02em;line-height:1.05}
 .slede{font-size:1.15rem;color:#d2d2d7;max-width:60ch}
 .sact{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+/* "Play here": only with a mouse and enough room, the games need a keyboard */
+.p-go,.p-bar{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:820px){.p-go{display:inline-flex;align-items:center;gap:9px;position:absolute;left:50%;top:50%;translate:-50% -50%;box-shadow:0 8px 30px rgba(0,0,0,.45)}}
+#story .p-go svg{width:15px;height:15px;fill:#fff;stroke:none}
+.svid.on+.p-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+.p-bar .btn{padding:8px 16px;font-size:.9rem}
+.p-bar span{font-size:.86rem;color:var(--muted)}
+.svid iframe{width:100%;height:100%;border:0;display:block}
+.svid.on{border-radius:12px;width:min(100%,calc((100dvh - 144px)*16/9));margin:0 auto} /* game and buttons fit on one screen */
+.svid.on:fullscreen{border-radius:0;aspect-ratio:auto;width:100%;height:100%}
 #story .sx,#story .sn{position:fixed;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .3s cubic-bezier(.34,1.56,.64,1),background .2s}
 #story .sx{top:16px;right:16px}
 #story .sx:hover,#story .sn:hover{transform:scale(1.12);background:rgba(255,255,255,.26)}
@@ -792,7 +802,7 @@ video:not([controls])::-webkit-media-controls,video:not([controls])::-webkit-med
       <div class="sec-head">
         <div>
           <h2 id="games-h">Games</h2>
-          <p class="sec-sub">Finished games you can play in your browser on itch.io.</p>
+          <p class="sec-sub">Finished games. Most of them run right in your browser.</p>
         </div>
         <div class="seg" role="group" aria-label="Filter games">
           <button type="button" data-filter="all" aria-pressed="true">All</button>
@@ -1007,15 +1017,18 @@ video:not([controls])::-webkit-media-controls,video:not([controls])::-webkit-med
 // EDIT HERE: your games. Add, remove or reorder them and the page updates.
 //   team: 0 means solo. A number means a team of that many people.
 //   sub:  one short line under the title (leave "" for none).
+//   play: itch's number for the browser version, for the "Play here" button.
+//         Leave it out if the game is download only. It is the number after
+//         "/html/" in the game's address on itch, and can change with a new upload.
 //   img:  a picture in assets/games (square works best).
 // ------------------------------------------------------------------
 const games = [
-  { title: "Dress Code", sub: "You are the door.", team: 0, url: "https://omarossama.itch.io/dress-code", img: "assets/games/dress-code-cover.jpg" },
-  { title: "Hold It", sub: "Don't sneeze at the wedding.", team: 0, url: "https://omarossama.itch.io/hold-it", img: "assets/games/hold-it.jpg" },
-  { title: "Oktoberfest Gone Wrong", sub: "The wheel is loose!", team: 0, url: "https://omarossama.itch.io/oktoberfest-gone-wrong", img: "assets/games/oktoberfest.jpg" },
-  { title: "Jump Game", sub: "The trampoline party show.", team: 0, url: "https://omarossama.itch.io/jump-game", img: "assets/games/jump.jpg" },
-  { title: "Csongor Robbed the Florian Bank", sub: "", team: 0, url: "https://omarossama.itch.io/csongor-stole-the-florian-bank", img: "assets/games/csongor.jpg" },
-  { title: "Grand Theft of the Florian Bank", sub: "A strategy game.", team: 4, url: "https://ramnindersingh.itch.io/grand-theft-of-the-florian-bank", img: "assets/games/grand-theft.jpg" },
+  { title: "Dress Code", sub: "You are the door.", team: 0, url: "https://omarossama.itch.io/dress-code", play: 20686861, img: "assets/games/dress-code-cover.jpg" },
+  { title: "Hold It", sub: "Don't sneeze at the wedding.", team: 0, url: "https://omarossama.itch.io/hold-it", play: 19973387, img: "assets/games/hold-it.jpg" },
+  { title: "Oktoberfest Gone Wrong", sub: "The wheel is loose!", team: 0, url: "https://omarossama.itch.io/oktoberfest-gone-wrong", play: 19800855, img: "assets/games/oktoberfest.jpg" },
+  { title: "Jump Game", sub: "The trampoline party show.", team: 0, url: "https://omarossama.itch.io/jump-game", play: 19800311, img: "assets/games/jump.jpg" },
+  { title: "Csongor Robbed the Florian Bank", sub: "", team: 0, url: "https://omarossama.itch.io/csongor-stole-the-florian-bank", play: 18186976, img: "assets/games/csongor.jpg" },
+  { title: "Grand Theft of the Florian Bank", sub: "A strategy game.", team: 4, url: "https://ramnindersingh.itch.io/grand-theft-of-the-florian-bank", play: 16156836, img: "assets/games/grand-theft.jpg" },
   { title: "Ganga So", sub: "A boomer shooter where your guns are art.", team: 8, url: "https://ululation.itch.io/ganga-so", img: "assets/games/ganga-so.jpg" },
 ];
 
@@ -1127,7 +1140,7 @@ const T = {
  "Game design student in Berlin. I make games in Unity, on my own and with teams, and I'm working on bigger ones.": "Game-Design-Student in Berlin. Ich mache Spiele in Unity, allein und im Team, und arbeite an größeren.",
  "Play my games": "Meine Spiele spielen",
  "See projects": "Projekte ansehen",
- "Finished games you can play in your browser on itch.io.": "Fertige Spiele, die du im Browser auf itch.io spielen kannst.",
+ "Finished games. Most of them run right in your browser.": "Fertige Spiele. Die meisten laufen direkt im Browser.",
  "All": "Alle",
  "Solo": "Solo",
  "Team": "Team",
@@ -1322,6 +1335,12 @@ const T = {
  "Hover to play": "Drüberfahren zum Abspielen",
  "Open": "Öffnen",
  "Play on itch.io": "Auf itch.io spielen",
+ "Play here": "Hier spielen",
+ "Full screen": "Vollbild",
+ "Stop": "Beenden",
+ "Get it on itch.io": "Auf itch.io holen",
+ "For Windows, on itch.io": "Für Windows, auf itch.io",
+ "Loading can take a minute. Then click the game once to use the keys.": "Das Laden kann eine Minute dauern. Klick dann einmal ins Spiel, um die Tasten zu nutzen.",
  "Format": "Format",
  "Made in": "Gemacht mit",
  "Where": "Wo",
@@ -1708,7 +1727,8 @@ function openStory(i) {
   const g = games[storyIdx], gi = info[g.title] || {};
   const who = tr(g.team ? `Team of ${g.team}, on itch.io` : "Solo project, on itch.io");
   storyBody.innerHTML = `
-    <div class="svid" style="--c:${gi.c || "#0a84ff"}"><video src="${gi.clip || ""}" poster="${g.img}" autoplay muted loop playsinline></video></div>
+    <div class="svid" style="--c:${gi.c || "#0a84ff"}"><video src="${gi.clip || ""}" poster="${g.img}" autoplay muted loop playsinline></video>${g.play ? `<button class="btn btn-blue p-go" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>${tr("Play here")}</button>` : ""}</div>
+    <div class="p-bar"><button class="btn btn-blue p-full" type="button">${tr("Full screen")}</button><button class="btn btn-grey p-stop" type="button">${tr("Stop")}</button><span>${tr("Loading can take a minute. Then click the game once to use the keys.")}</span></div>
     <div class="stext" style="--c:${gi.c || "#0a84ff"}">
       <span class="skind">${who}</span>
       <h2 id="story-title">${g.title}</h2>
@@ -1716,20 +1736,41 @@ function openStory(i) {
       <div class="group">
         <div class="row"><span class="row-t">${tr("Format")}</span><span class="row-v">${who}</span></div>
         <div class="row"><span class="row-t">${tr("Made in")}</span><span class="row-v">Unity</span></div>
-        <div class="row"><span class="row-t">${tr("Where")}</span><span class="row-v">${tr("In your browser, on itch.io")}</span></div>
+        <div class="row"><span class="row-t">${tr("Where")}</span><span class="row-v">${tr(g.play ? "In your browser, on itch.io" : "For Windows, on itch.io")}</span></div>
       </div>
-      <div class="sact"><a class="btn btn-blue" href="${g.url}" target="_blank" rel="noopener">${tr("Play on itch.io")}</a></div>
+      <div class="sact"><a class="btn btn-blue" href="${g.url}" target="_blank" rel="noopener">${tr(g.play ? "Play on itch.io" : "Get it on itch.io")}</a></div>
     </div>${renderCase(g.title, gi.c || "#0a84ff")}`;
   if (!story.open) { document.documentElement.style.overflow = "hidden"; story.showModal(); }
   if (gi.clip) autoVid.add(storyBody.querySelector(".svid video"), loopOf(gi.clip)).go();
   story.scrollTop = 0;
 }
+// "Play here": the game's own itch.io embed takes the place of the clip. Nothing loads before the click.
+storyBody.addEventListener("click", (e) => {
+  const b = e.target.closest("button"), box = storyBody.querySelector(".svid");
+  if (!b || !box) return;
+  if (b.matches(".p-go")) {
+    const g = games[storyIdx], f = document.createElement("iframe");
+    f.src = `https://itch.io/embed-upload/${g.play}?color=000000`;
+    f.title = g.title;
+    f.allow = "autoplay; fullscreen; gamepad";
+    const v = box.querySelector("video"); if (v) v.pause();
+    box.replaceChildren(f);
+    box.classList.add("on");
+    f.addEventListener("load", () => f.focus());
+    f.focus();
+    story.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (b.matches(".p-full")) {
+    const full = box.requestFullscreen || box.webkitRequestFullscreen;
+    if (full) Promise.resolve(full.call(box)).catch(() => {});
+    box.querySelector("iframe").focus();
+  } else if (b.matches(".p-stop")) openStory(storyIdx);
+});
 document.getElementById("story-x").addEventListener("click", () => story.close());
 document.getElementById("story-prev").addEventListener("click", () => openStory(storyIdx - 1));
 document.getElementById("story-next").addEventListener("click", () => openStory(storyIdx + 1));
 story.addEventListener("close", () => { document.documentElement.style.overflow = ""; storyBody.innerHTML = ""; });
 document.addEventListener("keydown", (e) => {
-  if (!story.open) return;
+  if (!story.open || storyBody.querySelector("iframe")) return; // arrows belong to the game while it runs
   if (e.key === "ArrowRight") openStory(storyIdx + 1);
   if (e.key === "ArrowLeft") openStory(storyIdx - 1);
 });
