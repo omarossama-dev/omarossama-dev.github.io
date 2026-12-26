@@ -40,12 +40,13 @@
   const draw = (t) => {
     const f = pose(t), base = () => ctx.setTransform(K, 0, 0, K, L * K, T * K);
     base(); ctx.globalAlpha = 1; ctx.clearRect(-L, -T, W, H);
-    // cracks where the pick went into the letter
-    ctx.fillStyle = "#000"; [[-2, 12, 4, 1], [-4, 11, 2, 1], [-6, 10, 2, 1], [-2, 13, 1, 2], [-3, 15, 1, 1], [0, 10, 1, 2], [-1, 9, 1, 1]].forEach((r) => ctx.fillRect(...r));
+    // cracks where the pick went into the top of the letter (its edge is at y = 10)
+    ctx.fillStyle = "#000"; [[-1, 10, 1, 2], [-3, 12, 2, 1], [3, 11, 1, 1], [4, 12, 1, 1]].forEach((r) => ctx.fillRect(...r));
     // him: turned around the pick, legs trailing behind the swing
     ctx.translate(PX, PY); ctx.rotate(swing(t)); ctx.translate(-PX, -PY); ctx.imageSmoothingEnabled = true;
     const HIP = 102, lag = reduce ? 0 : (swing(t - .32) - swing(t)) * 46;
     ctx.drawImage(img, f * FW, 0, FW, HIP, 0, 0, FW, HIP);
+    ctx.fillStyle = "#dfe3ee"; [[2, 8, 2, 1], [2, 9, 1, 1], [1, 10, 1, 2]].forEach((r) => ctx.fillRect(...r)); // steel down to the tip: black on black looked broken off
     for (let y = HIP; y < FH; y += 2) ctx.drawImage(img, f * FW, y, FW, 2, -lag * (y - HIP) / (FH - HIP), y, FW, 2.2);
     base();
     // ember: a slow glow, bright while he pulls on it

@@ -179,16 +179,17 @@
 
   // a slapped guest leaves the scene and drops all the way down to the bottom of the page
   const foot = document.querySelector("footer") || document.querySelector("main");
-  // the heap: up to eight sit there, faces to the front, with a sign that says why
+  // the heap: eight sit in the middle, faces to the front, with a sign that says why; more lie around them (added once the width is known)
   const SEATS = [[-69, 0, -9], [-23, 0, 5], [23, 0, -4], [69, 0, 10], [-46, 30, 7], [0, 30, -6], [46, 30, 9], [2, 60, -5]], ORDER = [1, 2, 5, 0, 3, 4, 6, 7], TALL = [8, 6, 6, 5, 8, 8, 10, 7, 6, 5];
   const heap = document.createElement("div"), seats = document.createElement("div"), pile = []; heap.className = "club-pile"; heap.setAttribute("aria-hidden", "true"); heap.appendChild(seats); foot.appendChild(heap);
   { const c = document.createElement("canvas"); c.width = 40; c.height = 40; c.style.cssText = "left:190px;bottom:0;width:80px;height:80px"; const r = pen(c.getContext("2d"), 0, 0);
     r(18, 20, 4, 20, "#57506a"); r(18, 20, 1, 20, "#7d7596"); r(0, 1, 40, 20, "#7a1029"); r(1, 0, 38, 22, "#7a1029"); r(1, 1, 38, 20, "#d8273f"); r(1, 1, 38, 1, "#ff7a80"); text(c.getContext("2d"), "NOT ON", 20 - (textW("NOT ON") >> 1), 4, "#fff"); text(c.getContext("2d"), "THE LIST", 20 - (textW("THE LIST") >> 1), 12, "#fff"); seats.appendChild(c); }
   const seatFor = () => { const used = pile.map((p) => p.seat).concat(falling); const free = ORDER.find((i) => !used.includes(i)); return free == null ? pile[0].seat : free; }, falling = [];
+  const lying = (seat) => seat > 7, lift = (o, seat) => (!lying(seat) ? 0 : Math.abs(SEATS[seat][2]) > 135 ? 28 + TALL[o] * 2 : 20);
   const sit = (o, seat, land) => {
     const old = pile.findIndex((p) => p.seat === seat); if (old >= 0) pile.splice(old, 1)[0].el.remove();
-    const el = document.createElement("i"), c = document.createElement("canvas"), g = c.getContext("2d"), [x, up, a] = SEATS[seat]; c.width = c.height = 34; guest(g, 5, 13, o, -1, true); g.clearRect(0, 27, 34, 7); c.style.cssText = "left:0;top:0;width:68px;height:68px";
-    el.className = "ko" + (land ? " land" : ""); el.style.cssText = "left:" + (94 + x) + "px;bottom:" + (up - 14) + "px;z-index:" + (3 - up / 30) + ";--a:" + a + "deg;--s:" + (22 - TALL[o] * 2) + "px;--w:" + -seat * .7 + "s"; el.appendChild(c); seats.appendChild(el); pile.push({ el, seat }); if (land) setTimeout(() => el.classList.remove("land"), 360);
+    const el = document.createElement("i"), c = document.createElement("canvas"), g = c.getContext("2d"), [x, up, a] = SEATS[seat]; c.width = c.height = 34; guest(g, 5, 13, o, -1, true); if (!lying(seat)) g.clearRect(0, 27, 34, 7); c.style.cssText = "left:0;top:0;width:68px;height:68px";
+    el.className = "ko" + (lying(seat) ? " flat" : "") + (land ? " land" : ""); el.style.cssText = "left:" + (94 + x) + "px;bottom:" + (up - 14 + lift(o, seat)) + "px;z-index:" + (3 - up / 30) + ";--a:" + a + "deg;--s:" + (22 - TALL[o] * 2) + "px;--w:" + -seat * .7 + "s"; el.appendChild(c); seats.appendChild(el); pile.push({ el, seat }); if (land) setTimeout(() => el.classList.remove("land"), 360);
   };
   // the contact icons: hover one and a guest pops up behind the box, holding its name on a sign
   { const box = document.querySelector(".contact"), peek = document.createElement("div"), c = document.createElement("canvas"); peek.className = "peek"; peek.setAttribute("aria-hidden", "true"); peek.appendChild(c); let at = null;
@@ -202,7 +203,29 @@
     };
     const down = () => peek.classList.remove("up");
     if (box) { box.appendChild(peek); box.querySelectorAll(".icon-btn").forEach((a, i) => { const o = i ? 8 : 9; a.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") up(a, o); }); a.addEventListener("pointerleave", down); a.addEventListener("focus", () => { if (a.matches(":focus-visible")) up(a, o); }); a.addEventListener("blur", down); }); if (window.ResizeObserver) new ResizeObserver(place).observe(box); } }
-  [4, 7, 8, 0, 6].forEach((o, i) => sit(o, ORDER[i])); // a few who came too early
+  // when you reach the end of the page: everyone who was turned away drops from the top of the screen and stays where they land
+  const drop = (o, seat) => {
+    const e = document.createElement("canvas"), S = 68; e.width = e.height = 34; e.className = "club-faller"; e.style.width = e.style.height = S + "px"; e.style.transformOrigin = "50% 80%"; guest(e.getContext("2d"), 5, 13, o, -1, true);
+    const [sx, up, A] = SEATS[seat], spin = (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * .4), off = (Math.random() - .5) * 90;
+    let y = scrollY - S - 10, vy = 260 + Math.random() * 160, l = performance.now(); const y0 = y; document.body.appendChild(e);
+    const step = (t) => {
+      const dt = Math.min(.034, (t - l) / 1000); l = t; vy = Math.min(1500, vy + 1500 * dt); y += vy * dt;
+      const home = seats.getBoundingClientRect(), end = home.bottom + scrollY - up - S + 14 - lift(o, seat), left = Math.max(0, end - y);
+      if (left > 0) { const x = home.left + scrollX + 94 + sx - S / 2 + off * left / Math.max(1, end - y0); e.style.transform = `translate(${clamp(x, 0, document.documentElement.clientWidth - S)}px,${y}px) rotate(${A + spin * left}deg)`; return requestAnimationFrame(step); }
+      e.remove(); falling.splice(falling.indexOf(seat), 1); sit(o, seat, true);
+    };
+    falling.push(seat); requestAnimationFrame(step);
+  };
+  const rain = () => {
+    // how far out they lie on each side; the sign takes some room on the right, so the middle of the page is at 44
+    const half = Math.min(400, heap.clientWidth / 2) - 30, ANG = [172, -84, 96, -170, 80, 186, -98];
+    [[-1, half - 44], [1, half + 44]].forEach(([s, max], j) => { if (max < 104) return; const n = Math.max(1, Math.round((max - 112) / 42) + 1); for (let i = 0; i < n; i++) { ORDER.push(SEATS.length); SEATS.push([s * (n > 1 ? 112 + (max - 112) * i / (n - 1) : max), 0, ANG[(i * 2 + j * 3) % 7]]); } });
+    [[-90, 30, 168], [-24, 62, -76]].forEach((p) => { ORDER.push(SEATS.length); SEATS.push(p); });
+    const used = pile.map((p) => p.seat).concat(falling), free = ORDER.filter((i) => !used.includes(i)); let o = Math.floor(Math.random() * 10);
+    // bottom row first, the upper ones once there is something to land on
+    free.sort((a, b) => SEATS[a][1] - SEATS[b][1] || Math.random() - .5).forEach((seat, i) => { o = (o + 3) % 10; const who = o; if (reduce) sit(who, seat); else { falling.push(seat); setTimeout(() => { falling.splice(falling.indexOf(seat), 1); drop(who, seat); }, 120 + i * 95 + Math.random() * 70); } });
+  };
+  new IntersectionObserver((es, ob) => { if (es.some((e) => e.intersectionRatio >= .5)) { ob.disconnect(); rain(); } }, { threshold: .5 }).observe(heap);
   const launch = (g) => {
     if (reduce) return;
     const e = document.createElement("canvas"); e.width = 34; e.height = 34; e.className = "club-faller"; guest(e.getContext("2d"), 5, 13, g.o, -1, true);
